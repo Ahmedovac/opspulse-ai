@@ -1,6 +1,7 @@
 import React, { ChangeEvent } from 'react';
 import { FieldSet, InlineField, Input, SecretInput, Select } from '@grafana/ui';
 import { DataSourcePluginOptionsEditorProps, SelectableValue } from '@grafana/data';
+import { DEVELOPER_ATTRIBUTION } from '../constants';
 import { DataFormat, OpsPulseDataSourceOptions, OpsPulseSecureJsonData } from '../types';
 
 interface Props extends DataSourcePluginOptionsEditorProps<OpsPulseDataSourceOptions, OpsPulseSecureJsonData> {}
@@ -67,6 +68,21 @@ export function ConfigEditor(props: Props) {
         </InlineField>
 
         <InlineField
+          label="WebSocket Stream URL"
+          labelWidth={22}
+          interactive
+          tooltip="Browser-reachable WebSocket endpoint for live_stream queries, e.g. ws://localhost:4000/ws/telemetry"
+        >
+          <Input
+            id="config-editor-ws-url"
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateJsonData('wsUrl', e.target.value)}
+            value={jsonData.wsUrl ?? ''}
+            placeholder="ws://localhost:4000/ws/telemetry"
+            width={44}
+          />
+        </InlineField>
+
+        <InlineField
           label="API Key"
           labelWidth={22}
           interactive
@@ -90,6 +106,7 @@ export function ConfigEditor(props: Props) {
           interactive
           tooltip="Default wire format used when a query does not override JSON vs CSV"
         >
+          {/* eslint-disable-next-line @typescript-eslint/no-deprecated */}
           <Select
             inputId="config-editor-default-format"
             options={FORMAT_OPTIONS}
@@ -136,6 +153,13 @@ export function ConfigEditor(props: Props) {
           />
         </InlineField>
       </FieldSet>
+
+      <div
+        data-testid="datasource-developer-attribution"
+        style={{ fontSize: 11, opacity: 0.72, marginTop: 8 }}
+      >
+        OpsPulse Data Source · {DEVELOPER_ATTRIBUTION}
+      </div>
     </>
   );
 }

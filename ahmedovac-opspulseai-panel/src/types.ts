@@ -13,6 +13,10 @@ export interface OpsPulsePanelOptions {
   showAiAnalysis: boolean;
   chartDisplayMode: ChartDisplayMode;
   aiGatewayUrl: string;
+  anomalySensitivity?: number;
+  forecastHorizon?: number;
+  showAnomalyMarkers?: boolean;
+  showForecastOverlay?: boolean;
 }
 
 export type SimpleOptions = OpsPulsePanelOptions;
@@ -164,6 +168,7 @@ export interface AiAnalysisMeta {
   requestedModel?: string;
   freeOnly?: boolean;
   isRealLlm?: boolean;
+  isClientSideAi?: boolean;
   analyzedAt: string;
   latencyMs: number;
   fallbackUsed: boolean;

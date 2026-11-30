@@ -101,6 +101,9 @@ func TestQueryDataJSONAndCSV(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/api/v1/metrics/timeseries":
+			if r.URL.Query().Get("aggregation") == "ema" && r.URL.Query().Get("window") != "4" {
+				t.Errorf("expected window=4 when aggregation=ema, got %q", r.URL.Query().Get("window"))
+			}
 			if r.URL.Query().Get("format") == "csv" {
 				w.Header().Set("Content-Type", "text/csv")
 				_, _ = w.Write([]byte("timestamp,service,metric,value,unit\n2026-11-10T10:00:00Z,api-gateway,cpu_usage,42.5,percent\n2026-11-10T10:05:00Z,api-gateway,cpu_usage,55.0,percent\n"))
@@ -123,6 +126,11 @@ func TestQueryDataJSONAndCSV(t *testing.T) {
 				]
 			}`))
 		case "/api/v1/incidents":
+			if r.URL.Query().Get("severity") == "high" {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"incidents":[{"id":"INC-1002","timestamp":"2026-11-10T10:00:00Z","resolved_at":null,"severity":"high","status":"active","service":"auth-service","title":"Latency spike","summary":"High latency","affected_metric":"api_latency","peak_value":240,"duration_minutes":8}]}`))
+				return
+			}
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{
 				"incidents":[
@@ -169,6 +177,8 @@ func TestQueryDataJSONAndCSV(t *testing.T) {
 			{RefID: "D", TimeRange: tr, Interval: time.Minute, JSON: []byte(`{"queryMode":"incidents","format":"json"}`)},
 			{RefID: "E", TimeRange: tr, Interval: time.Minute, JSON: []byte(`{"queryMode":"overview","format":"json"}`)},
 			{RefID: "F", TimeRange: tr, Interval: time.Minute, JSON: []byte(`{"queryMode":"timeseries","format":"json","resultFormat":"table"}`)},
+			{RefID: "G", TimeRange: tr, Interval: time.Minute, JSON: []byte(`{"queryMode":"timeseries","format":"json","aggregation":"ema","smoothingWindow":4}`)},
+			{RefID: "H", TimeRange: tr, Interval: time.Minute, JSON: []byte(`{"queryMode":"incidents","format":"json","severity":"high"}`)},
 		},
 	})
 	if err != nil {
@@ -192,6 +202,12 @@ func TestQueryDataJSONAndCSV(t *testing.T) {
 	}
 	if len(resp.Responses["F"].Frames) != 1 || resp.Responses["F"].Frames[0].Rows() != 3 {
 		t.Fatalf("expected table frame with 3 rows for F")
+	}
+	if len(resp.Responses["G"].Frames) != 2 {
+		t.Fatalf("expected 2 timeseries frames for G with ema aggregation, got %d", len(resp.Responses["G"].Frames))
+	}
+	if len(resp.Responses["H"].Frames) != 1 || resp.Responses["H"].Frames[0].Rows() != 1 {
+		t.Fatalf("expected 1 filtered incident frame for H")
 	}
 }
 

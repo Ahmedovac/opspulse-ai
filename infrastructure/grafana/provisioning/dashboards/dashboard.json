@@ -37,12 +37,16 @@
       "options": {
         "accentColor": "#38bdf8",
         "aiGatewayUrl": "",
+        "anomalySensitivity": 2.5,
         "chartDisplayMode": "area",
         "cpuWarningThreshold": 75,
         "errorRateThreshold": 2,
+        "forecastHorizon": 6,
         "memoryWarningThreshold": 80,
         "showAiAnalysis": true,
+        "showAnomalyMarkers": true,
         "showChart": true,
+        "showForecastOverlay": true,
         "showIncidents": true,
         "showKpis": true,
         "showOverview": true,
@@ -101,6 +105,83 @@
         "type": "ahmedovac-opspulse-datasource",
         "uid": "opspulse-ds"
       },
+      "gridPos": {
+        "h": 14,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 6,
+      "options": {
+        "accentColor": "#22d3ee",
+        "autoConnect": true,
+        "maxFeedItems": 15,
+        "serviceFilter": "$service",
+        "showLiveFeed": true,
+        "showTopology": true,
+        "streamIntervalMs": 1000,
+        "wsUrl": "ws://localhost:4000/ws/telemetry"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "metric": "all",
+          "queryMode": "live_stream",
+          "refId": "A",
+          "service": "$service",
+          "streamBufferSize": 60,
+          "streamIntervalMs": 1000
+        }
+      ],
+      "title": "OpsPulse Live WebSocket Stream & Microservice Topology",
+      "type": "ahmedovac-opspulse-live-panel"
+    },
+    {
+      "datasource": {
+        "type": "ahmedovac-opspulse-datasource",
+        "uid": "opspulse-ds"
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 7,
+      "options": {
+        "accentColor": "#a78bfa",
+        "anomalySensitivity": 2.5,
+        "forecastHorizon": 6,
+        "showCausalMatrix": true,
+        "showForecastStudio": true,
+        "showWhatIfSimulator": true,
+        "warningThreshold": 75
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "metric": "all",
+          "queryMode": "timeseries",
+          "refId": "A",
+          "resultFormat": "time_series",
+          "service": "$service"
+        }
+      ],
+      "title": "OpsPulse AI Causal & Forecast Studio (Granger + Holt)",
+      "type": "ahmedovac-opspulse-causal-panel"
+    },
+    {
+      "datasource": {
+        "type": "ahmedovac-opspulse-datasource",
+        "uid": "opspulse-ds"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "percent"
@@ -111,7 +192,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 21
+        "y": 35
       },
       "id": 2,
       "options": {
@@ -126,6 +207,7 @@
       },
       "targets": [
         {
+          "aggregation": "ema",
           "datasource": {
             "type": "ahmedovac-opspulse-datasource",
             "uid": "opspulse-ds"
@@ -135,9 +217,11 @@
           "queryMode": "timeseries",
           "refId": "A",
           "resultFormat": "time_series",
-          "service": "$service"
+          "service": "$service",
+          "smoothingWindow": 5
         },
         {
+          "aggregation": "ema",
           "datasource": {
             "type": "ahmedovac-opspulse-datasource",
             "uid": "opspulse-ds"
@@ -147,10 +231,11 @@
           "queryMode": "timeseries",
           "refId": "B",
           "resultFormat": "time_series",
-          "service": "$service"
+          "service": "$service",
+          "smoothingWindow": 5
         }
       ],
-      "title": "Compute Utilization — CPU & Memory (JSON Feed)",
+      "title": "Compute Utilization — CPU & Memory (JSON + EMA Smoothing)",
       "type": "timeseries"
     },
     {
@@ -166,7 +251,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 21
+        "y": 35
       },
       "id": 3,
       "options": {
@@ -221,7 +306,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 29
+        "y": 43
       },
       "id": 4,
       "options": {
@@ -255,7 +340,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 29
+        "y": 43
       },
       "id": 5,
       "options": {
@@ -271,16 +356,53 @@
           "limit": 25,
           "queryMode": "incidents",
           "refId": "A",
-          "service": "$service"
+          "service": "$service",
+          "severity": "all"
         }
       ],
-      "title": "Incident History Table (CSV Feed)",
+      "title": "Incident History Table (CSV Feed + Severity Filter)",
       "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "testdata",
+        "uid": "trlxrdZVk"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 51
+      },
+      "id": 8,
+      "options": {
+        "accentColor": "#34d399",
+        "anomalySensitivity": 2.5,
+        "forecastHorizon": 6,
+        "showCausalMatrix": true,
+        "showForecastStudio": true,
+        "showWhatIfSimulator": true,
+        "warningThreshold": 65
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "testdata",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "spread": 4,
+          "startValue": 50
+        }
+      ],
+      "title": "OpsPulse AI Forecast Studio — Existing Datasource (TestData DB Random Walk)",
+      "type": "ahmedovac-opspulse-causal-panel"
     }
   ],
   "refresh": "30s",
   "schemaVersion": 39,
-  "tags": ["opspulse", "ai", "infrastructure"],
+  "tags": ["opspulse", "ai", "websocket", "infrastructure"],
   "templating": {
     "list": [
       {
@@ -315,6 +437,6 @@
   "timezone": "",
   "title": "OpsPulse AI — Infrastructure & Incident Intelligence",
   "uid": "a538aeff-5a8a-42a5-901c-938d896fdd6f",
-  "version": 2,
+  "version": 3,
   "weekStart": ""
 }

@@ -12,6 +12,7 @@ import (
 
 const (
 	DefaultBaseURL        = "http://mock-api:4000"
+	DefaultWSURL          = "ws://localhost:4000/ws/telemetry"
 	DefaultAIGatewayURL   = "http://ai-gateway:4001"
 	DefaultTimeoutSeconds = 15
 	MaxTimeoutSeconds     = 120
@@ -20,6 +21,7 @@ const (
 
 type PluginSettings struct {
 	BaseURL        string                `json:"baseUrl"`
+	WSURL          string                `json:"wsUrl"`
 	Path           string                `json:"path"`
 	AIGatewayURL   string                `json:"aiGatewayUrl"`
 	TimeoutSeconds int                   `json:"timeoutSeconds"`
@@ -55,6 +57,11 @@ func LoadPluginSettings(source backend.DataSourceInstanceSettings) (*PluginSetti
 		} else {
 			settings.AIGatewayURL = DefaultAIGatewayURL
 		}
+	}
+
+	settings.WSURL = strings.TrimRight(strings.TrimSpace(settings.WSURL), "/")
+	if settings.WSURL == "" {
+		settings.WSURL = DefaultWSURL
 	}
 
 	if settings.TimeoutSeconds <= 0 {

@@ -7,9 +7,9 @@
   "backend": true,
   "executable": "gpx_opspulse",
   "info": {
-    "description": "OpsPulse REST API (JSON & CSV) backend datasource with secure API key handling and AI gateway proxy",
+    "description": "OpsPulse REST API (JSON & CSV), server-side aggregations, WebSocket live streaming, and AI gateway proxy datasource",
     "author": {
-      "name": "Ahmet Akif Öcal"
+      "name": "Atahan Timuray & Ahmet Akif Öcal"
     },
     "keywords": ["datasource"],
     "logos": {

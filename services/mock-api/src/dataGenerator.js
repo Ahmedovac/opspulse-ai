@@ -57,6 +57,13 @@ export const SERVICES = [
   },
 ];
 
+export const TOPOLOGY_EDGES = [
+  { source: 'api-gateway', target: 'auth-service', weight: 0.72 },
+  { source: 'api-gateway', target: 'billing-core', weight: 0.45 },
+  { source: 'api-gateway', target: 'telemetry-ingestor', weight: 0.85 },
+  { source: 'telemetry-ingestor', target: 'inference-worker', weight: 0.62 },
+];
+
 export const METRIC_DEFINITIONS = {
   cpu_usage: { key: 'cpu_usage', label: 'CPU Utilization', unit: 'percent' },
   memory_usage: { key: 'memory_usage', label: 'Memory Utilization', unit: 'percent' },
@@ -266,9 +273,17 @@ export function filterServices(serviceParam) {
 }
 
 /**
- * Generates historical time-series observations.
+ * Generates historical time-series observations with optional server-side aggregation ops.
  */
-export function generateTimeSeries({ from, to, intervalMs, metric = 'all', service = 'all' }) {
+export function generateTimeSeries({
+  from,
+  to,
+  intervalMs,
+  metric = 'all',
+  service = 'all',
+  aggregation = 'none',
+  window: aggWindow = 5,
+}) {
   const { fromMs, toMs, stepMs, startBucket, endBucket } = resolveTimeParams({ from, to, intervalMs });
   const targetServices = filterServices(service);
 
@@ -320,15 +335,63 @@ export function generateTimeSeries({ from, to, intervalMs, metric = 'all', servi
     }
   }
 
+  const normalizedAgg = String(aggregation || 'none').toLowerCase();
+  const clampedWindow = Math.max(2, Math.min(20, Number(aggWindow) || 5));
+  const processedPoints =
+    normalizedAgg === 'moving_avg' || normalizedAgg === 'ema' || normalizedAgg === 'delta'
+      ? applySeriesAggregation(points, normalizedAgg, clampedWindow)
+      : points;
+
   return {
     from: new Date(fromMs).toISOString(),
     to: new Date(toMs).toISOString(),
     intervalMs: stepMs,
     metric: requestedMetrics.length === 1 ? requestedMetrics[0] : 'all',
     service: service || 'all',
-    count: points.length,
-    datapoints: points,
+    aggregation: normalizedAgg,
+    count: processedPoints.length,
+    datapoints: processedPoints,
   };
+}
+
+function applySeriesAggregation(points, mode, windowSize) {
+  const buckets = new Map();
+  for (const pt of points) {
+    const key = `${pt.service}::${pt.metric}`;
+    if (!buckets.has(key)) {
+      buckets.set(key, []);
+    }
+    buckets.get(key).push(pt);
+  }
+
+  const transformedByRef = new Map();
+  const alpha = 2 / (windowSize + 1);
+
+  for (const seriesPts of buckets.values()) {
+    seriesPts.sort((a, b) => a.timestampMs - b.timestampMs);
+    let emaVal = seriesPts[0]?.value ?? 0;
+
+    for (let i = 0; i < seriesPts.length; i++) {
+      const pt = seriesPts[i];
+      let nextVal = pt.value;
+      if (mode === 'moving_avg') {
+        const start = Math.max(0, i - windowSize + 1);
+        let acc = 0;
+        for (let j = start; j <= i; j++) {
+          acc += seriesPts[j].value;
+        }
+        nextVal = round(acc / (i - start + 1), 3);
+      } else if (mode === 'ema') {
+        emaVal = i === 0 ? pt.value : alpha * pt.value + (1 - alpha) * emaVal;
+        nextVal = round(emaVal, 3);
+      } else if (mode === 'delta') {
+        nextVal = i === 0 ? 0 : round(pt.value - seriesPts[i - 1].value, 3);
+      }
+      transformedByRef.set(pt, { ...pt, value: nextVal });
+    }
+  }
+
+  return points.map((pt) => transformedByRef.get(pt) ?? pt);
 }
 
 export function normalizeMetricKey(metric) {
@@ -402,13 +465,20 @@ function classifyServiceStatus(metrics) {
 }
 
 /**
- * Generates deterministic incidents intersecting [from, to].
+ * Generates deterministic incidents intersecting [from, to], with optional severity filtering.
  */
-export function generateIncidents({ from, to, service = 'all', limit = 50 } = {}) {
+export function generateIncidents({ from, to, service = 'all', limit = 50, severity = 'all' } = {}) {
   const now = Date.now();
   const toMs = parseTimestamp(to) ?? now;
   const fromMs = parseTimestamp(from) ?? toMs - 6 * 60 * 60 * 1000;
   const serviceFilter = service && service !== 'all' ? filterServices(service).map((s) => s.name) : null;
+  const severityFilter =
+    severity && String(severity).toLowerCase() !== 'all'
+      ? String(severity)
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean)
+      : null;
 
   const firstCycle = Math.floor(fromMs / CYCLE_MS);
   const lastCycle = Math.floor(toMs / CYCLE_MS);
@@ -423,7 +493,10 @@ export function generateIncidents({ from, to, service = 'all', limit = 50 } = {}
     const primaryEnd = cycleStart + 18 * 60 * 1000;
     if (primaryEnd >= fromMs && primaryStart <= toMs) {
       const template = getPrimaryIncidentTemplate(variant, cycleIdx);
-      if (!serviceFilter || serviceFilter.includes(template.service)) {
+      if (
+        (!serviceFilter || serviceFilter.includes(template.service)) &&
+        (!severityFilter || severityFilter.includes(template.severity.toLowerCase()))
+      ) {
         const active = toMs < primaryEnd && toMs >= primaryStart;
         const peakMetrics = evaluateServiceMetricsAt(
           primaryStart + 4 * 60 * 1000,
@@ -450,7 +523,10 @@ export function generateIncidents({ from, to, service = 'all', limit = 50 } = {}
     const secondaryEnd = cycleStart + 37 * 60 * 1000;
     if (secondaryEnd >= fromMs && secondaryStart <= toMs) {
       const targetSvc = SERVICES[Math.abs(cycleIdx) % SERVICES.length];
-      if (!serviceFilter || serviceFilter.includes(targetSvc.name)) {
+      if (
+        (!serviceFilter || serviceFilter.includes(targetSvc.name)) &&
+        (!severityFilter || severityFilter.includes('medium'))
+      ) {
         const active = toMs < secondaryEnd && toMs >= secondaryStart;
         const peakMetrics = evaluateServiceMetricsAt(secondaryStart + 3 * 60 * 1000, targetSvc);
         incidents.push({
@@ -479,6 +555,30 @@ export function generateIncidents({ from, to, service = 'all', limit = 50 } = {}
     to: new Date(toMs).toISOString(),
     count: sliced.length,
     incidents: sliced,
+  };
+}
+
+/**
+ * Generates live service topology nodes and directed call edges at timestamp `at`.
+ */
+export function generateTopology({ at } = {}) {
+  const health = generateServicesHealth({ at });
+  const nodeMap = new Map(health.services.map((s) => [s.service, s]));
+  const edges = TOPOLOGY_EDGES.map((edge) => {
+    const target = nodeMap.get(edge.target);
+    return {
+      source: edge.source,
+      target: edge.target,
+      rps: target ? round(target.throughput_rps * edge.weight, 1) : 0,
+      latencyMs: target ? target.api_latency_ms : 0,
+      errorRatePct: target ? target.error_rate_pct : 0,
+      status: target ? target.status : 'healthy',
+    };
+  });
+  return {
+    timestamp: health.timestamp,
+    nodes: health.services,
+    edges,
   };
 }
 

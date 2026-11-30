@@ -212,8 +212,10 @@ describe('OpsPulse AI Panel', () => {
 
     expect(screen.getByTestId('opspulse-services')).toHaveTextContent('inference-worker');
     expect(screen.getByTestId('opspulse-incidents')).toHaveTextContent('INC-1001');
+    expect(screen.getByTestId('client-ai-badge')).toHaveTextContent('CLIENT-SIDE CAUSAL-PULSE AI');
+    expect(screen.getByTestId('client-ai-summary')).toHaveTextContent('In-browser Causal-Pulse AI scanned');
     expect(screen.getByTestId('developer-attribution')).toHaveTextContent(DEVELOPER_ATTRIBUTION);
-    expect(screen.getByTestId('developer-attribution')).toHaveTextContent('Developed by Ahmet Akif Öcal');
+    expect(screen.getByTestId('developer-attribution')).toHaveTextContent('Developed by Atahan Timuray & Ahmet Akif Öcal');
   });
 
   test('handles empty data and loading states cleanly', () => {
@@ -390,5 +392,12 @@ describe('OpsPulse AI Panel', () => {
     });
     expect(screen.getByTestId('analyze-fallback-button')).toBeInTheDocument();
     expect(screen.queryByTestId('ai-analysis-results')).not.toBeInTheDocument();
+  });
+
+  test('switches to Client-Side ML Details tab without needing external API key', () => {
+    render(<SimplePanel {...makePanelProps(makeRichPanelData())} />);
+    fireEvent.click(screen.getByTestId('ai-tab-client'));
+    expect(screen.getByTestId('client-ai-summary')).toHaveTextContent('Top Ensemble Anomalies');
+    expect(screen.getByTestId('client-ai-summary')).toHaveTextContent('Causal Lead-Lag Edges (Granger)');
   });
 });

@@ -73,6 +73,30 @@ export const plugin = new PanelPlugin<OpsPulsePanelOptions>(SimplePanel).setPane
       name: 'Show AI analysis section',
       defaultValue: true,
     })
+    .addNumberInput({
+      path: 'anomalySensitivity',
+      name: 'Client AI anomaly sensitivity (sigma)',
+      description: 'Modified Z-Score / EWMA threshold sensitivity (1.5 - 4.0)',
+      defaultValue: 2.5,
+      settings: { min: 1.5, max: 4.0, step: 0.1 },
+    })
+    .addNumberInput({
+      path: 'forecastHorizon',
+      name: 'Client AI forecast horizon (steps)',
+      description: 'Number of future intervals projected by Holt linear smoothing (3 - 12)',
+      defaultValue: 6,
+      settings: { min: 3, max: 12, step: 1 },
+    })
+    .addBooleanSwitch({
+      path: 'showAnomalyMarkers',
+      name: 'Highlight AI anomaly markers on chart',
+      defaultValue: true,
+    })
+    .addBooleanSwitch({
+      path: 'showForecastOverlay',
+      name: 'Show Holt forecast cone on single-metric chart',
+      defaultValue: true,
+    })
     .addTextInput({
       path: 'aiGatewayUrl',
       name: 'AI Gateway override URL (optional)',

@@ -1,20 +1,40 @@
 import React, { useMemo, useState } from 'react';
 import { ChartDisplayMode, OpsPulsePanelOptions, TelemetrySeries } from '../types';
+import { EnsembleAnomalyPoint, SeriesForecast } from '../utils/clientAiEngine';
 import { formatMetricValue } from '../utils/dataframe';
 
 interface PerformanceChartProps {
   series: TelemetrySeries[];
   displayMode: ChartDisplayMode;
   options: OpsPulsePanelOptions;
+  anomalies?: EnsembleAnomalyPoint[];
+  forecasts?: SeriesForecast[];
   styles: ReturnType<typeof import('./styles').getPanelStyles>;
 }
 
 const SERIES_PALETTE = ['#38bdf8', '#a78bfa', '#f59e0b', '#f43f5e', '#34d399', '#60a5fa'];
 
+function triggerBrowserDownload(filename: string, mimeType: string, content: string) {
+  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return;
+  }
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
 export const PerformanceChart: React.FC<PerformanceChartProps> = ({
   series,
   displayMode,
   options,
+  anomalies = [],
+  forecasts = [],
   styles,
 }) => {
   const nonEmptySeries = useMemo(() => series.filter((s) => s.points.length > 0), [series]);
@@ -31,6 +51,21 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
     return units.size === 1 ? Array.from(units)[0] : null;
   }, [visibleSeries]);
 
+  const activeForecast = useMemo(() => {
+    if (!options.showForecastOverlay || visibleSeries.length !== 1) {
+      return null;
+    }
+    return forecasts.find((f) => f.seriesId === visibleSeries[0].id) ?? null;
+  }, [options.showForecastOverlay, visibleSeries, forecasts]);
+
+  const visibleAnomalies = useMemo(() => {
+    if (!options.showAnomalyMarkers) {
+      return [];
+    }
+    const visibleSet = new Set(visibleSeries.map((s) => s.id));
+    return anomalies.filter((a) => visibleSet.has(a.seriesId));
+  }, [options.showAnomalyMarkers, visibleSeries, anomalies]);
+
   const timeBounds = useMemo(() => {
     let minT = Infinity;
     let maxT = -Infinity;
@@ -44,11 +79,18 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
         }
       }
     }
+    if (activeForecast) {
+      for (const fp of activeForecast.points) {
+        if (fp.timeMs > maxT) {
+          maxT = fp.timeMs;
+        }
+      }
+    }
     if (!Number.isFinite(minT) || !Number.isFinite(maxT)) {
       return { minT: 0, maxT: 1 };
     }
     return { minT, maxT: maxT > minT ? maxT : minT + 60000 };
-  }, [visibleSeries]);
+  }, [visibleSeries, activeForecast]);
 
   const valueBounds = useMemo(() => {
     if (!singleUnit) {
@@ -66,6 +108,16 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
         }
       }
     }
+    if (activeForecast) {
+      for (const fp of activeForecast.points) {
+        if (fp.lower95 < minV) {
+          minV = fp.lower95;
+        }
+        if (fp.upper95 > maxV) {
+          maxV = fp.upper95;
+        }
+      }
+    }
     if (!Number.isFinite(minV)) {
       return { minV: 0, maxV: 100 };
     }
@@ -74,7 +126,7 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
       minV: Math.max(0, Math.floor((minV - pad) * 10) / 10),
       maxV: Math.ceil((maxV + pad) * 10) / 10,
     };
-  }, [visibleSeries, singleUnit]);
+  }, [visibleSeries, singleUnit, activeForecast]);
 
   const thresholdValue = useMemo(() => {
     if (visibleSeries.length !== 1) {
@@ -154,10 +206,38 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
 
   const showAll = () => setHiddenIds({});
 
+  const exportCsv = () => {
+    const rows = ['timestamp,series,metric,service,value,unit'];
+    for (const s of visibleSeries) {
+      for (const pt of s.points) {
+        rows.push(
+          `${new Date(pt.timeMs).toISOString()},"${s.name.replace(/"/g, '""')}",${s.metricKey},${s.service},${pt.value},${s.unit}`
+        );
+      }
+    }
+    triggerBrowserDownload('opspulse-telemetry.csv', 'text/csv;charset=utf-8', rows.join('\n'));
+  };
+
+  const exportJson = () => {
+    const payload = visibleSeries.map((s) => ({
+      name: s.name,
+      metricKey: s.metricKey,
+      service: s.service,
+      unit: s.unit,
+      points: s.points.map((pt) => ({ timestamp: new Date(pt.timeMs).toISOString(), value: pt.value })),
+    }));
+    triggerBrowserDownload('opspulse-telemetry.json', 'application/json', JSON.stringify(payload, null, 2));
+  };
+
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((frac) => {
     const val = valueBounds.minV + (valueBounds.maxV - valueBounds.minV) * (1 - frac);
     const y = padTop + frac * plotH;
-    return { y, label: singleUnit ? `${val.toFixed(singleUnit === '%' ? 0 : 1)}${singleUnit}` : `${Math.round((1 - frac) * 100)}%` };
+    return {
+      y,
+      label: singleUnit
+        ? `${val.toFixed(singleUnit === '%' ? 0 : 1)}${singleUnit}`
+        : `${Math.round((1 - frac) * 100)}%`,
+    };
   });
 
   const xTicks = [0, 0.25, 0.5, 0.75, 1].map((frac) => {
@@ -175,6 +255,19 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
           <span className={styles.accentDot} />
           Performance Time Series ({displayMode.toUpperCase()})
           {!singleUnit && <span style={{ fontWeight: 400, textTransform: 'none' }}>· Normalized Multi-Scale</span>}
+          {visibleAnomalies.length > 0 && (
+            <span
+              className={styles.pill}
+              data-testid="chart-anomaly-count-badge"
+              style={{
+                background: 'rgba(245, 158, 11, 0.16)',
+                color: '#fcd34d',
+                border: '1px solid rgba(245, 158, 11, 0.45)',
+              }}
+            >
+              {visibleAnomalies.length} AI Anomalies
+            </span>
+          )}
         </h3>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -186,7 +279,8 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
             All ({nonEmptySeries.length})
           </button>
           {nonEmptySeries.map((s, idx) => {
-            const color = idx === 0 && options.accentColor ? options.accentColor : SERIES_PALETTE[idx % SERIES_PALETTE.length];
+            const color =
+              idx === 0 && options.accentColor ? options.accentColor : SERIES_PALETTE[idx % SERIES_PALETTE.length];
             const active = !hiddenIds[s.id];
             return (
               <button
@@ -212,6 +306,12 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
               </button>
             );
           })}
+          <button type="button" className={styles.chipButton} onClick={exportCsv} data-testid="export-csv-button">
+            Export CSV
+          </button>
+          <button type="button" className={styles.chipButton} onClick={exportJson} data-testid="export-json-button">
+            Export JSON
+          </button>
         </div>
       </div>
 
@@ -232,7 +332,8 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
         >
           <defs>
             {visibleSeries.map((s, idx) => {
-              const color = idx === 0 && options.accentColor ? options.accentColor : SERIES_PALETTE[idx % SERIES_PALETTE.length];
+              const color =
+                idx === 0 && options.accentColor ? options.accentColor : SERIES_PALETTE[idx % SERIES_PALETTE.length];
               return (
                 <linearGradient key={s.id} id={`area-grad-${idx}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={color} stopOpacity="0.34" />
@@ -315,7 +416,10 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
                 : SERIES_PALETTE[(origIdx >= 0 ? origIdx : idx) % SERIES_PALETTE.length];
 
             if (displayMode === 'bars') {
-              const barWidth = Math.max(2, Math.min(12, plotW / Math.max(s.points.length * visibleSeries.length, 10)));
+              const barWidth = Math.max(
+                2,
+                Math.min(12, plotW / Math.max(s.points.length * visibleSeries.length, 10))
+              );
               return (
                 <g key={s.id}>
                   {s.points.map((pt, pIdx) => {
@@ -340,7 +444,10 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
             }
 
             const linePath = s.points
-              .map((pt, pIdx) => `${pIdx === 0 ? 'M' : 'L'}${toX(pt.timeMs).toFixed(1)},${toY(pt.value, s).toFixed(1)}`)
+              .map(
+                (pt, pIdx) =>
+                  `${pIdx === 0 ? 'M' : 'L'}${toX(pt.timeMs).toFixed(1)},${toY(pt.value, s).toFixed(1)}`
+              )
               .join(' ');
 
             const areaPath =
@@ -352,6 +459,65 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
               <g key={s.id}>
                 {areaPath && <path d={areaPath} fill={`url(#area-grad-${idx})`} />}
                 <path d={linePath} fill="none" stroke={color} strokeWidth="2.1" strokeLinejoin="round" />
+              </g>
+            );
+          })}
+
+          {/* Holt Linear Forecast cone when isolated to a single series */}
+          {activeForecast && activeForecast.points.length > 0 && visibleSeries[0].points.length > 0 && (
+            <g data-testid="chart-forecast-cone">
+              {(() => {
+                const s = visibleSeries[0];
+                const lastObs = s.points[s.points.length - 1];
+                const upperPts = [
+                  `${toX(lastObs.timeMs).toFixed(1)},${toY(lastObs.value, s).toFixed(1)}`,
+                  ...activeForecast.points.map(
+                    (fp) => `${toX(fp.timeMs).toFixed(1)},${toY(fp.upper95, s).toFixed(1)}`
+                  ),
+                ];
+                const lowerPts = [
+                  ...activeForecast.points
+                    .slice()
+                    .reverse()
+                    .map((fp) => `${toX(fp.timeMs).toFixed(1)},${toY(fp.lower95, s).toFixed(1)}`),
+                ];
+                const conePoly = [...upperPts, ...lowerPts].join(' ');
+                const forecastPath = [
+                  `M${toX(lastObs.timeMs).toFixed(1)},${toY(lastObs.value, s).toFixed(1)}`,
+                  ...activeForecast.points.map(
+                    (fp) => `L${toX(fp.timeMs).toFixed(1)},${toY(fp.point, s).toFixed(1)}`
+                  ),
+                ].join(' ');
+
+                return (
+                  <>
+                    <polygon points={conePoly} fill="rgba(167, 139, 250, 0.16)" />
+                    <path
+                      d={forecastPath}
+                      fill="none"
+                      stroke="#a78bfa"
+                      strokeWidth="2"
+                      strokeDasharray="5 4"
+                    />
+                  </>
+                );
+              })()}
+            </g>
+          )}
+
+          {/* Client-Side AI Anomaly Markers */}
+          {visibleAnomalies.map((anom, idx) => {
+            const targetSeries = visibleSeries.find((s) => s.id === anom.seriesId);
+            if (!targetSeries) {
+              return null;
+            }
+            const cx = toX(anom.timeMs);
+            const cy = toY(anom.value, targetSeries);
+            const ringColor = anom.severity === 'critical' ? '#ef4444' : '#f59e0b';
+            return (
+              <g key={`${anom.seriesId}-${anom.timeMs}-${idx}`} data-testid="chart-anomaly-marker">
+                <circle cx={cx} cy={cy} r="6.5" fill="none" stroke={ringColor} strokeWidth="1.6" strokeOpacity="0.85" />
+                <circle cx={cx} cy={cy} r="3" fill={ringColor} />
               </g>
             );
           })}
@@ -440,7 +606,15 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
                   }}
                 >
                   <span style={{ color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: 999, background: color, display: 'inline-block' }} />
+                    <span
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: 999,
+                        background: color,
+                        display: 'inline-block',
+                      }}
+                    />
                     {s.name}
                   </span>
                   <strong style={{ fontVariantNumeric: 'tabular-nums', color: '#f8fafc' }}>

@@ -11,6 +11,7 @@ datasources:
     editable: true
     jsonData:
       baseUrl: http://mock-api:4000
+      wsUrl: ws://localhost:4000/ws/telemetry
       aiGatewayUrl: http://ai-gateway:4001
       timeoutSeconds: 15
       defaultFormat: json

@@ -1,14 +1,12 @@
 # OpsPulse AI — Screenshot Checklist
 
-Use this checklist to capture complete evidence of system functionality:
+Capture these screenshots for Moodle submission (`Atahan Timuray & Ahmet Akif Öcal`):
 
-- [ ] **1. Docker Stack Health**: Terminal output of `docker compose ps` showing `opspulse-mock-api` (healthy), `opspulse-ai-gateway` (healthy), and `opspulse-grafana` (running).
-- [ ] **2. Grafana Plugins Registered**: Grafana **Administration → Plugins** showing `Opspulse` (`ahmedovac-opspulse-datasource`) and `Opspulse-Ai` (`ahmedovac-opspulseai-panel`) enabled with zero errors.
-- [ ] **3. Datasource Config & Health Check**: **Connections → Data sources → OpsPulse** showing `http://mock-api:4000`, `http://ai-gateway:4001`, encrypted API Key state (`Configured`), and green **Save & test** confirmation.
-- [ ] **4. Full OpsPulse AI Dashboard**: Overview of **OpsPulse AI — Infrastructure & Incident Intelligence** displaying Overview Banner, 5 KPIs, Time-Series Chart, Service Health Indicators, Incident Timeline, AI section, and `"Developed by Ahmet Akif Öcal"` footer.
-- [ ] **5. Chart Hover Tooltip & Threshold Line**: Interactive chart hovered over a spike with visible tooltip and warning threshold line on an isolated metric.
-- [ ] **6. Service Filter & Expanded Incident**: Dashboard filtered to a specific service (e.g., `inference-worker`) with an expanded service row and expanded incident card.
-- [ ] **7. JSON & CSV Query Editor**: Grafana Panel Edit / Explore view showing the custom `QueryEditor` (`Query Mode`, `Metric`, `Service`, `Wire Format: JSON / CSV`, `Frame Format`) and resulting Table / Time Series data.
-- [ ] **8. AI Incident Intelligence Output**: Structured OpenRouter (`OPENROUTER LLM`) or clearly badged Local Fallback (`LOCAL FALLBACK (Non-LLM)`) response rendered in the panel showing **Measured Observations** separated from **Possible Root Causes (Hypotheses)** and **Recommended Actions**.
-- [ ] **9. Panel Configuration Options**: Panel edit sidebar showing accent color picker, CPU/Memory/Error-rate threshold inputs, Chart display mode (`Area`/`Line`/`Bars`), and section visibility toggles.
-- [ ] **10. Automated & E2E Tests Summary**: Terminal output showing passing Go tests, datasource Jest & Playwright E2E tests, panel Jest & Playwright E2E tests, mock-api tests, and ai-gateway tests.
+- [ ] **1. Grafana Plugins Registered**: **Administration → Plugins** showing all 4 custom plugins enabled with zero errors (`ahmedovac-opspulse-datasource`, `ahmedovac-opspulseai-panel`, `ahmedovac-opspulse-live-panel`, `ahmedovac-opspulse-causal-panel`).
+- [ ] **2. Datasource Config & Save & Test**: **Connections → Data sources → OpsPulse** showing `http://mock-api:4000`, `ws://localhost:4000/ws/telemetry`, `http://ai-gateway:4001`, encrypted API Key, `"Developed by Atahan Timuray & Ahmet Akif Öcal"`, and green **Save & test**.
+- [ ] **3. Primary OpsPulse AI Panel (Mandatory Name + KPIs + Chart)**: Dashboard top panel displaying Overview, 5 KPI cards, SVG Chart with AI anomaly markers / hover tooltip / Holt forecast cone, Service Health, Incidents, and `"Developed by Atahan Timuray & Ahmet Akif Öcal"` footer.
+- [ ] **4. Live WebSocket Topology & Chaos Spike**: **OpsPulse Live WebSocket Stream & Microservice Topology** showing `LIVE · WS` badge, clickable SVG topology nodes, and an injected chaos spike alert in the live feed.
+- [ ] **5. Causal & Forecast Studio + What-If Simulator + TestData DB**: Panel #7 (OpsPulse DS Granger matrix + What-If sliders) and Panel #8 (`TestData DB` random walk proving existing datasource usage).
+- [ ] **6. Client-Side AI + OpenRouter Hybrid Output**: **Client-Side ML Details** tab and **Analyze with OpsPulse AI** output.
+- [ ] **7. Query Editor Ops**: Panel Edit showing `Query Mode` (`timeseries` / `live_stream` / `incidents`), `Wire Format` (`JSON`/`CSV`), `Aggregation` (`EMA`), and `Severity` filter.
+- [ ] **8. Automated Tests & Build Terminal Output**: Terminal showing Mock API, AI Gateway, and all 4 plugin `typecheck`, `lint`, `test:ci`, and `build` passes.

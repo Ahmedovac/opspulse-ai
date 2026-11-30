@@ -20,7 +20,7 @@ test('should load provisioned dashboard and render real OpsPulse DataFrames', as
   await expect(page.getByTestId('opspulse-chart').locator('svg')).toBeVisible();
   await expect(page.getByTestId('opspulse-services')).toContainText('api-gateway');
   await expect(page.getByTestId('opspulse-incidents')).toContainText('INC-');
-  await expect(page.getByTestId('developer-attribution')).toContainText('Developed by Ahmet Akif Öcal');
+  await expect(page.getByTestId('developer-attribution').first()).toContainText('Developed by Atahan Timuray & Ahmet Akif Öcal');
 });
 
 test('should respond to panel configuration options (section toggle, chart mode, CPU threshold)', async ({

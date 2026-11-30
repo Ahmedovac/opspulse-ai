@@ -43,14 +43,17 @@ type Datasource struct {
 func (d *Datasource) Dispose() {}
 
 type queryModel struct {
-	QueryMode    string `json:"queryMode"`
-	Metric       string `json:"metric"`
-	Service      string `json:"service"`
-	Format       string `json:"format"`
-	ResultFormat string `json:"resultFormat"`
-	CustomPath   string `json:"customPath"`
-	Limit        int    `json:"limit"`
-	QueryText    string `json:"queryText"` // backward compatibility with scaffold
+	QueryMode       string `json:"queryMode"`
+	Metric          string `json:"metric"`
+	Service         string `json:"service"`
+	Format          string `json:"format"`
+	ResultFormat    string `json:"resultFormat"`
+	Aggregation     string `json:"aggregation"`
+	SmoothingWindow int    `json:"smoothingWindow"`
+	Severity        string `json:"severity"`
+	CustomPath      string `json:"customPath"`
+	Limit           int    `json:"limit"`
+	QueryText       string `json:"queryText"` // backward compatibility with scaffold
 }
 
 func (d *Datasource) resolveSettings(pCtx backend.PluginContext) (*models.PluginSettings, error) {
@@ -149,14 +152,32 @@ func (d *Datasource) query(ctx context.Context, client *apiClient, settings *mod
 	switch mode {
 	case "timeseries":
 		params.Set("metric", metric)
+		agg := strings.ToLower(strings.TrimSpace(qm.Aggregation))
+		if agg == "moving_avg" || agg == "ema" || agg == "delta" {
+			params.Set("aggregation", agg)
+			win := qm.SmoothingWindow
+			if win < 2 {
+				win = 5
+			} else if win > 20 {
+				win = 20
+			}
+			params.Set("window", strconv.Itoa(win))
+		}
 		endpointPath = "/api/v1/metrics/timeseries?" + params.Encode()
 	case "services":
 		endpointPath = "/api/v1/services?" + params.Encode()
 	case "incidents":
 		params.Set("limit", strconv.Itoa(limit))
+		sev := strings.ToLower(strings.TrimSpace(qm.Severity))
+		if sev == "critical" || sev == "high" || sev == "medium" || sev == "low" {
+			params.Set("severity", sev)
+		}
 		endpointPath = "/api/v1/incidents?" + params.Encode()
 	case "overview":
 		endpointPath = "/api/v1/metrics/overview?" + params.Encode()
+	case "live_stream":
+		params.Set("metric", metric)
+		endpointPath = "/api/v1/metrics/timeseries?" + params.Encode()
 	case "custom":
 		customPath := strings.TrimSpace(qm.CustomPath)
 		if customPath == "" {
@@ -191,7 +212,7 @@ func (d *Datasource) query(ctx context.Context, client *apiClient, settings *mod
 		strings.HasSuffix(strings.SplitN(endpointPath, "?", 2)[0], ".csv")
 
 	switch mode {
-	case "timeseries":
+	case "timeseries", "live_stream":
 		if isCSV {
 			parsedFrames, pErr := parseTimeSeriesCSV(body, resultFormat, query.RefID)
 			if pErr != nil {

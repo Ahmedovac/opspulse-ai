@@ -42,7 +42,9 @@ services:
       start_period: 5s
 
   grafana:
-    image: grafana/grafana-enterprise:13.2.4
+    build:
+      context: .
+      dockerfile: infrastructure/grafana/Dockerfile
     container_name: opspulse-grafana
     restart: unless-stopped
     depends_on:
@@ -58,14 +60,12 @@ services:
       GF_USERS_DEFAULT_THEME: dark
       GF_LOG_LEVEL: info
       GF_LOG_FILTERS: plugin.ahmedovac-opspulse-datasource:debug
-      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: "ahmedovac-opspulse-datasource,ahmedovac-opspulseai-panel"
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: "ahmedovac-opspulse-datasource,ahmedovac-opspulseai-panel,ahmedovac-opspulse-live-panel,ahmedovac-opspulse-causal-panel"
       OPSPULSE_API_KEY: ${OPSPULSE_API_KEY:-local-development-placeholder}
       OPSPULSE_API_BASE_URL: http://mock-api:4000
       OPSPULSE_AI_GATEWAY_URL: http://ai-gateway:4001
     volumes:
       - grafana-storage:/var/lib/grafana
-      - ./ahmedovac-opspulse-datasource/dist:/var/lib/grafana/plugins/ahmedovac-opspulse-datasource:ro
-      - ./ahmedovac-opspulseai-panel/dist:/var/lib/grafana/plugins/ahmedovac-opspulseai-panel:ro
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
 
 volumes:

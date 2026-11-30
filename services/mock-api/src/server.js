@@ -8,9 +8,11 @@ import {
   generateServicesHealth,
   generateSystemOverview,
   generateTimeSeries,
+  generateTopology,
   normalizeMetricKey,
   toCsv,
 } from './dataGenerator.js';
+import { attachWebSocketServer } from './wsServer.js';
 
 const DEFAULT_API_KEY = process.env.OPSPULSE_API_KEY || 'local-development-placeholder';
 
@@ -72,13 +74,13 @@ function wantsCsv(pathname, searchParams, acceptHeader) {
   return typeof acceptHeader === 'string' && acceptHeader.toLowerCase().includes('text/csv');
 }
 
-export function createMockApiServer({ apiKey = DEFAULT_API_KEY } = {}) {
+export function createMockApiServer({ apiKey = DEFAULT_API_KEY, requireWsKey = false } = {}) {
   const validKeys = String(apiKey)
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean);
 
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     const method = req.method || 'GET';
     const requestUrl = new URL(req.url || '/', 'http://localhost');
     const rawPath = requestUrl.pathname;
@@ -91,10 +93,13 @@ export function createMockApiServer({ apiKey = DEFAULT_API_KEY } = {}) {
 
     // Unauthenticated Docker container health probe
     if (cleanPath === '/health') {
+      res.setHeader('Access-Control-Allow-Origin', '*');
       return sendJson(res, 200, {
         status: 'ok',
         service: 'opspulse-mock-api',
-        version: '1.0.0',
+        version: '1.1.0',
+        wsEndpoint: '/ws/telemetry',
+        supportedAggregations: ['none', 'moving_avg', 'ema', 'delta'],
         timestamp: new Date().toISOString(),
       });
     }
@@ -119,6 +124,9 @@ export function createMockApiServer({ apiKey = DEFAULT_API_KEY } = {}) {
     const service = requestUrl.searchParams.get('service') || 'all';
     const metricParam = requestUrl.searchParams.get('metric') || 'all';
     const limit = requestUrl.searchParams.get('limit') || '50';
+    const severity = requestUrl.searchParams.get('severity') || 'all';
+    const aggregation = requestUrl.searchParams.get('aggregation') || 'none';
+    const aggWindow = requestUrl.searchParams.get('window') || '5';
 
     if (cleanPath === '/api/v1/health') {
       return sendJson(res, 200, {
@@ -128,8 +136,14 @@ export function createMockApiServer({ apiKey = DEFAULT_API_KEY } = {}) {
         availableMetrics: Object.keys(METRIC_DEFINITIONS),
         services: SERVICES.map((s) => s.name),
         formats: ['json', 'csv'],
+        wsEndpoint: '/ws/telemetry',
+        supportedAggregations: ['none', 'moving_avg', 'ema', 'delta'],
         timestamp: new Date().toISOString(),
       });
+    }
+
+    if (cleanPath === '/api/v1/topology') {
+      return sendJson(res, 200, generateTopology({ at: to }));
     }
 
     if (cleanPath === '/api/v1/metrics/overview' || cleanPath === '/api/v1/system/metrics') {
@@ -180,7 +194,7 @@ export function createMockApiServer({ apiKey = DEFAULT_API_KEY } = {}) {
     }
 
     if (cleanPath === '/api/v1/incidents') {
-      const result = generateIncidents({ from, to, service, limit });
+      const result = generateIncidents({ from, to, service, limit, severity });
       if (isCsv) {
         const csv = toCsv(result.incidents, [
           'id',
@@ -233,6 +247,8 @@ export function createMockApiServer({ apiKey = DEFAULT_API_KEY } = {}) {
         intervalMs,
         metric: effectiveMetric,
         service,
+        aggregation,
+        window: aggWindow,
       });
 
       if (isCsv) {
@@ -244,6 +260,13 @@ export function createMockApiServer({ apiKey = DEFAULT_API_KEY } = {}) {
 
     return sendJson(res, 404, { error: 'not_found', message: `Unknown API endpoint: ${rawPath}` });
   });
+
+  attachWebSocketServer(server, {
+    apiKey,
+    requireKey: requireWsKey || process.env.OPSPULSE_WS_REQUIRE_KEY === 'true',
+  });
+
+  return server;
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

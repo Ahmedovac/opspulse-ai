@@ -5,6 +5,7 @@ import { useTheme2 } from '@grafana/ui';
 import { DEVELOPER_ATTRIBUTION } from '../constants';
 import { AiAnalysisResponse, OpsPulsePanelOptions } from '../types';
 import { requestAiAnalysis } from '../utils/aiClient';
+import { runClientSideAiAnalysis } from '../utils/clientAiEngine';
 import { buildAiPayload, extractTelemetryFromData } from '../utils/dataframe';
 import { AiAnalysisPanel } from './AiAnalysisPanel';
 import { IncidentTimeline } from './IncidentTimeline';
@@ -40,6 +41,10 @@ export const SimplePanel: React.FC<Props> = ({
       showAiAnalysis: options.showAiAnalysis ?? true,
       chartDisplayMode: options.chartDisplayMode || 'area',
       aiGatewayUrl: options.aiGatewayUrl ?? '',
+      anomalySensitivity: options.anomalySensitivity ?? 2.5,
+      forecastHorizon: options.forecastHorizon ?? 6,
+      showAnomalyMarkers: options.showAnomalyMarkers ?? true,
+      showForecastOverlay: options.showForecastOverlay ?? true,
     }),
     [options]
   );
@@ -52,6 +57,11 @@ export const SimplePanel: React.FC<Props> = ({
   const telemetry = useMemo(
     () => extractTelemetryFromData(data, resolvedOptions),
     [data, resolvedOptions]
+  );
+
+  const clientAiReport = useMemo(
+    () => (telemetry.hasAnyData ? runClientSideAiAnalysis(telemetry, resolvedOptions) : null),
+    [telemetry, resolvedOptions]
   );
 
   const [aiLoading, setAiLoading] = useState(false);
@@ -152,6 +162,8 @@ export const SimplePanel: React.FC<Props> = ({
           series={telemetry.series}
           displayMode={resolvedOptions.chartDisplayMode}
           options={resolvedOptions}
+          anomalies={clientAiReport?.anomalies}
+          forecasts={clientAiReport?.forecasts}
           styles={styles}
         />
       )}
@@ -172,6 +184,7 @@ export const SimplePanel: React.FC<Props> = ({
           loading={aiLoading}
           error={aiError}
           result={aiResult}
+          clientAiReport={clientAiReport}
           hasTelemetry={telemetry.hasAnyData}
           onAnalyze={() => handleAnalyze(false)}
           onAnalyzeFallback={() => handleAnalyze(true)}

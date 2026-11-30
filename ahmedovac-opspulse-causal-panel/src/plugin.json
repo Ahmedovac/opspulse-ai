@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "panel",
+  "name": "OpsPulse AI Causal & Forecast Studio",
+  "id": "ahmedovac-opspulse-causal-panel",
+  "info": {
+    "keywords": ["panel", "ai", "forecasting", "causality", "anomaly-detection"],
+    "description": "In-browser AI Causal Lead-Lag Matrix, Holt Linear Forecasting, and What-If Simulator compatible with any Grafana datasource",
+    "author": {
+      "name": "Atahan Timuray & Ahmet Akif Öcal"
+    },
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=13.2.0",
+    "plugins": []
+  }
+}

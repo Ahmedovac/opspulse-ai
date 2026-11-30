@@ -1,0 +1,60 @@
+name: OpsPulse AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  services:
+    name: Backend Services (Mock API + WS & AI Gateway)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test Mock REST API & RFC 6455 WebSocket
+        run: cd services/mock-api && npm test
+      - name: Test Free-Only OpenRouter AI Gateway
+        run: cd services/ai-gateway && npm test
+
+  datasource-go:
+    name: Datasource Go Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache-dependency-path: ahmedovac-opspulse-datasource/go.sum
+      - name: Run Go backend tests
+        run: cd ahmedovac-opspulse-datasource && go test -count=1 -v ./pkg/...
+
+  grafana-plugins:
+    name: Grafana Plugin (${{ matrix.plugin }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin:
+          - ahmedovac-opspulse-datasource
+          - ahmedovac-opspulseai-panel
+          - ahmedovac-opspulse-live-panel
+          - ahmedovac-opspulse-causal-panel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.plugin }}/package-lock.json
+      - name: Install, Typecheck, Lint, Test & Build
+        run: |
+          cd ${{ matrix.plugin }}
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run test:ci
+          npm run build

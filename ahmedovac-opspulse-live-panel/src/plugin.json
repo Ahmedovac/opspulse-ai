@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "panel",
+  "name": "OpsPulse Live Topology & Stream",
+  "id": "ahmedovac-opspulse-live-panel",
+  "info": {
+    "keywords": ["panel", "websocket", "topology", "streaming", "observability"],
+    "description": "Real-time WebSocket streaming telemetry & interactive microservice dependency topology panel",
+    "author": {
+      "name": "Atahan Timuray & Ahmet Akif Öcal"
+    },
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=13.2.0",
+    "plugins": []
+  }
+}

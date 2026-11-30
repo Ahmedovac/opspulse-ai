@@ -4,10 +4,10 @@
   "name": "Opspulse-Ai",
   "id": "ahmedovac-opspulseai-panel",
   "info": {
-    "keywords": ["panel"],
-    "description": "OpsPulse AI real-time infrastructure monitoring and OpenRouter incident intelligence panel",
+    "keywords": ["panel", "ai", "monitoring", "forecasting", "causality"],
+    "description": "OpsPulse AI real-time infrastructure monitoring, client-side Causal-Pulse AI engine, and OpenRouter incident intelligence panel",
     "author": {
-      "name": "Ahmet Akif Öcal"
+      "name": "Atahan Timuray & Ahmet Akif Öcal"
     },
     "logos": {
       "small": "img/logo.svg",

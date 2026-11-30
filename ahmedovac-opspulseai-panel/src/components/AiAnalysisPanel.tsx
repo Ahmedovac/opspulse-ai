@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AiAnalysisResponse } from '../types';
+import { ClientAiAnalysisReport } from '../utils/clientAiEngine';
 import { statusColors } from './styles';
 
 interface AiAnalysisPanelProps {
   loading: boolean;
   error: string | null;
   result: AiAnalysisResponse | null;
+  clientAiReport?: ClientAiAnalysisReport | null;
   hasTelemetry: boolean;
   onAnalyze: () => void;
   onAnalyzeFallback?: () => void;
@@ -16,22 +18,25 @@ export const AiAnalysisPanel: React.FC<AiAnalysisPanelProps> = ({
   loading,
   error,
   result,
+  clientAiReport = null,
   hasTelemetry,
   onAnalyze,
   onAnalyzeFallback,
   styles,
 }) => {
+  const [viewMode, setViewMode] = useState<'hybrid' | 'client'>('hybrid');
   const analysis = result?.analysis;
   const meta = result?.meta;
   const isFallback = Boolean(meta?.fallbackUsed || meta?.isRealLlm === false);
   const sevPalette = statusColors(analysis?.severity ?? 'normal');
+  const clientSevPalette = statusColors(clientAiReport?.asAiResponse.analysis.severity ?? 'normal');
 
   return (
     <section className={styles.card} aria-label="AI Incident Intelligence" data-testid="opspulse-ai-section">
       <div className={styles.sectionTitleRow}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h3 className={styles.sectionTitle}>
-            <span className={styles.accentDot} /> AI Incident Intelligence ({isFallback ? 'Local Fallback' : 'OpenRouter'})
+            <span className={styles.accentDot} /> AI Incident Intelligence ({isFallback ? 'Local Fallback' : 'Client JS + OpenRouter'})
           </h3>
           {meta && (
             <span
@@ -49,17 +54,48 @@ export const AiAnalysisPanel: React.FC<AiAnalysisPanelProps> = ({
               {meta.provider} · {meta.model} ({meta.latencyMs}ms)
             </span>
           )}
+          {clientAiReport && (
+            <span
+              className={styles.pill}
+              data-testid="client-ai-badge"
+              style={{
+                background: 'rgba(167, 139, 250, 0.16)',
+                color: '#ddd6fe',
+                border: '1px solid rgba(167, 139, 250, 0.4)',
+              }}
+            >
+              CLIENT-SIDE CAUSAL-PULSE AI · {clientAiReport.computeMs}ms · Risk {clientAiReport.compositeRiskScore}/100
+            </span>
+          )}
         </div>
 
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={onAnalyze}
-          disabled={loading || !hasTelemetry}
-          data-testid="analyze-ai-button"
-        >
-          {loading ? 'Analyzing Telemetry…' : result ? 'Re-run AI Analysis' : 'Analyze with OpsPulse AI'}
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className={`${styles.chipButton} ${viewMode === 'hybrid' ? styles.chipButtonActive : ''}`}
+            onClick={() => setViewMode('hybrid')}
+            data-testid="ai-tab-hybrid"
+          >
+            Hybrid Overview
+          </button>
+          <button
+            type="button"
+            className={`${styles.chipButton} ${viewMode === 'client' ? styles.chipButtonActive : ''}`}
+            onClick={() => setViewMode('client')}
+            data-testid="ai-tab-client"
+          >
+            Client-Side ML Details ({clientAiReport?.anomalies.length ?? 0})
+          </button>
+          <button
+            type="button"
+            className={styles.primaryButton}
+            onClick={onAnalyze}
+            disabled={loading || !hasTelemetry}
+            data-testid="analyze-ai-button"
+          >
+            {loading ? 'Analyzing Telemetry…' : result ? 'Re-run AI Analysis' : 'Analyze with OpsPulse AI'}
+          </button>
+        </div>
       </div>
 
       {!hasTelemetry && (
@@ -84,6 +120,7 @@ export const AiAnalysisPanel: React.FC<AiAnalysisPanelProps> = ({
             alignItems: 'center',
             gap: 12,
             flexWrap: 'wrap',
+            marginBottom: 12,
           }}
         >
           <div>
@@ -119,6 +156,7 @@ export const AiAnalysisPanel: React.FC<AiAnalysisPanelProps> = ({
             padding: '10px 14px',
             fontSize: 12,
             color: '#fde68a',
+            marginBottom: 12,
           }}
         >
           <strong>Non-LLM Demonstration Mode:</strong>{' '}
@@ -127,10 +165,100 @@ export const AiAnalysisPanel: React.FC<AiAnalysisPanelProps> = ({
         </div>
       )}
 
-      {hasTelemetry && !loading && !error && !analysis && (
+      {/* Always-available Client-Side In-Browser AI Summary Strip */}
+      {hasTelemetry && clientAiReport && (
+        <div
+          data-testid="client-ai-summary"
+          style={{
+            background: 'rgba(167, 139, 250, 0.08)',
+            border: '1px solid rgba(167, 139, 250, 0.28)',
+            borderRadius: 8,
+            padding: '10px 14px',
+            marginBottom: 12,
+            fontSize: 12,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+            <strong style={{ color: '#ddd6fe' }}>
+              Live In-Browser AI (MAD+EWMA · CUSUM · Granger Lead-Lag · Holt Forecast)
+            </strong>
+            <span
+              className={styles.pill}
+              style={{
+                background: clientSevPalette.bg,
+                color: clientSevPalette.text,
+                border: `1px solid ${clientSevPalette.border}`,
+              }}
+            >
+              Anomalies: {clientAiReport.anomalies.length} · Shifts: {clientAiReport.changepoints.length} · Causal Links:{' '}
+              {clientAiReport.causalEdges.length}
+            </span>
+          </div>
+          <div style={{ opacity: 0.9, lineHeight: 1.45 }}>
+            {clientAiReport.asAiResponse.analysis.incidentSummary}
+          </div>
+
+          {viewMode === 'client' && (
+            <div style={{ marginTop: 10, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+              <div style={{ background: 'rgba(11, 16, 24, 0.45)', borderRadius: 6, padding: 10 }}>
+                <div style={{ fontWeight: 700, marginBottom: 6, color: '#fcd34d' }}>Top Ensemble Anomalies</div>
+                {clientAiReport.anomalies.length === 0 ? (
+                  <div style={{ opacity: 0.7 }}>No statistical anomalies detected at current sensitivity.</div>
+                ) : (
+                  <ul style={{ margin: 0, paddingLeft: 16 }}>
+                    {clientAiReport.anomalies.slice(0, 4).map((a, idx) => (
+                      <li key={idx}>
+                        <strong>{a.seriesName}</strong>: {a.value.toFixed(2)}
+                        {a.unit} (Z={a.modifiedZScore}, {a.methods.join('+')})
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div style={{ background: 'rgba(11, 16, 24, 0.45)', borderRadius: 6, padding: 10 }}>
+                <div style={{ fontWeight: 700, marginBottom: 6, color: '#7dd3fc' }}>Causal Lead-Lag Edges (Granger)</div>
+                {clientAiReport.causalEdges.length === 0 ? (
+                  <div style={{ opacity: 0.7 }}>Need multiple correlated time series with ≥10 points.</div>
+                ) : (
+                  <ul style={{ margin: 0, paddingLeft: 16 }}>
+                    {clientAiReport.causalEdges.slice(0, 4).map((edge, idx) => (
+                      <li key={idx}>
+                        <strong>{edge.sourceSeries}</strong> → {edge.targetSeries} (lag {edge.optimalLag}, r={edge.correlation}, ΔR²={edge.deltaR2})
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div style={{ background: 'rgba(11, 16, 24, 0.45)', borderRadius: 6, padding: 10 }}>
+                <div style={{ fontWeight: 700, marginBottom: 6, color: '#c4b5fd' }}>Holt Forecasts & SLA ETA</div>
+                {clientAiReport.forecasts.length === 0 ? (
+                  <div style={{ opacity: 0.7 }}>Insufficient points for Holt trend projection.</div>
+                ) : (
+                  <ul style={{ margin: 0, paddingLeft: 16 }}>
+                    {clientAiReport.forecasts.slice(0, 4).map((fc, idx) => (
+                      <li key={idx}>
+                        <strong>{fc.seriesName}</strong>: next{' '}
+                        {fc.points[fc.points.length - 1]?.point.toFixed(1)}
+                        {fc.unit}{' '}
+                        {fc.slaBreachEtaMinutes !== null
+                          ? `(Breach ETA: ${fc.slaBreachEtaMinutes === 0 ? 'NOW' : `${fc.slaBreachEtaMinutes}m`})`
+                          : `(RMSE ${fc.rmse})`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {hasTelemetry && !loading && !error && !analysis && viewMode === 'hybrid' && (
         <div className={styles.emptyBox}>
-          Click <strong>Analyze with OpsPulse AI</strong> to send the current measured DataFrame snapshot
-          to the server-side OpenRouter AI Gateway for structured incident reasoning.
+          Live Client-Side AI results are shown above. Click <strong>Analyze with OpsPulse AI</strong> to also
+          synthesize the measured DataFrame snapshot via the server-side OpenRouter LLM Gateway.
         </div>
       )}
 
