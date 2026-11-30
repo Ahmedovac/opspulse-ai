@@ -1,0 +1,72 @@
+services:
+  mock-api:
+    build:
+      context: ./services/mock-api
+    container_name: opspulse-mock-api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      OPSPULSE_API_KEY: ${OPSPULSE_API_KEY:-local-development-placeholder}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  ai-gateway:
+    build:
+      context: ./services/ai-gateway
+    container_name: opspulse-ai-gateway
+    restart: unless-stopped
+    ports:
+      - "4001:4001"
+    environment:
+      PORT: "4001"
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      OPENROUTER_TIMEOUT_MS: ${OPENROUTER_TIMEOUT_MS:-30000}
+      OPENROUTER_APP_URL: ${OPENROUTER_APP_URL:-http://localhost:3000}
+      OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-OpsPulse AI}
+      MAX_BODY_BYTES: ${MAX_BODY_BYTES:-262144}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:3000}
+      ALLOW_LOCAL_FALLBACK: ${ALLOW_LOCAL_FALLBACK:-false}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  grafana:
+    image: grafana/grafana-enterprise:13.2.4
+    container_name: opspulse-grafana
+    restart: unless-stopped
+    depends_on:
+      mock-api:
+        condition: service_healthy
+      ai-gateway:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-opspulse-local-admin}
+      GF_USERS_DEFAULT_THEME: dark
+      GF_LOG_LEVEL: info
+      GF_LOG_FILTERS: plugin.ahmedovac-opspulse-datasource:debug
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: "ahmedovac-opspulse-datasource,ahmedovac-opspulseai-panel"
+      OPSPULSE_API_KEY: ${OPSPULSE_API_KEY:-local-development-placeholder}
+      OPSPULSE_API_BASE_URL: http://mock-api:4000
+      OPSPULSE_AI_GATEWAY_URL: http://ai-gateway:4001
+    volumes:
+      - grafana-storage:/var/lib/grafana
+      - ./ahmedovac-opspulse-datasource/dist:/var/lib/grafana/plugins/ahmedovac-opspulse-datasource:ro
+      - ./ahmedovac-opspulseai-panel/dist:/var/lib/grafana/plugins/ahmedovac-opspulseai-panel:ro
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+
+volumes:
+  grafana-storage:

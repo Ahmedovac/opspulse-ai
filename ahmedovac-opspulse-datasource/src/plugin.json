@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "datasource",
+  "name": "Opspulse",
+  "id": "ahmedovac-opspulse-datasource",
+  "metrics": true,
+  "backend": true,
+  "executable": "gpx_opspulse",
+  "info": {
+    "description": "OpsPulse REST API (JSON & CSV) backend datasource with secure API key handling and AI gateway proxy",
+    "author": {
+      "name": "Ahmet Akif Öcal"
+    },
+    "keywords": ["datasource"],
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=13.2.0",
+    "plugins": []
+  }
+}

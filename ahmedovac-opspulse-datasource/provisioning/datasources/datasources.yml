@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: 'opspulse'
+    type: 'ahmedovac-opspulse-datasource'
+    access: proxy
+    isDefault: false
+    orgId: 1
+    version: 1
+    editable: true
+    jsonData:
+      baseUrl: 'http://mock-api:4000'
+      aiGatewayUrl: 'http://ai-gateway:4001'
+      timeoutSeconds: 15
+      defaultFormat: 'json'
+    secureJsonData:
+      apiKey: 'local-development-placeholder'

@@ -1,0 +1,20 @@
+# Environment secrets
+.env
+.env.local
+services/**/.env
+
+# Node & build artifacts
+**/node_modules/
+**/dist/
+**/*.log
+**/.eslintcache
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/blob-report/
+**/.playwright/
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/

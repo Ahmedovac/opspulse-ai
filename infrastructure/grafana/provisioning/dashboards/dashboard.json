@@ -1,0 +1,320 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "ahmedovac-opspulse-datasource",
+        "uid": "opspulse-ds"
+      },
+      "gridPos": {
+        "h": 21,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "accentColor": "#38bdf8",
+        "aiGatewayUrl": "",
+        "chartDisplayMode": "area",
+        "cpuWarningThreshold": 75,
+        "errorRateThreshold": 2,
+        "memoryWarningThreshold": 80,
+        "showAiAnalysis": true,
+        "showChart": true,
+        "showIncidents": true,
+        "showKpis": true,
+        "showOverview": true,
+        "showServices": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "metric": "all",
+          "queryMode": "timeseries",
+          "refId": "A",
+          "resultFormat": "time_series",
+          "service": "$service"
+        },
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "queryMode": "services",
+          "refId": "B",
+          "service": "$service"
+        },
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "limit": 30,
+          "queryMode": "incidents",
+          "refId": "C",
+          "service": "$service"
+        },
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "queryMode": "overview",
+          "refId": "D",
+          "service": "$service"
+        }
+      ],
+      "title": "OpsPulse AI — Infrastructure & Incident Intelligence",
+      "type": "ahmedovac-opspulseai-panel"
+    },
+    {
+      "datasource": {
+        "type": "ahmedovac-opspulse-datasource",
+        "uid": "opspulse-ds"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "metric": "cpu_usage",
+          "queryMode": "timeseries",
+          "refId": "A",
+          "resultFormat": "time_series",
+          "service": "$service"
+        },
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "metric": "memory_usage",
+          "queryMode": "timeseries",
+          "refId": "B",
+          "resultFormat": "time_series",
+          "service": "$service"
+        }
+      ],
+      "title": "Compute Utilization — CPU & Memory (JSON Feed)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "ahmedovac-opspulse-datasource",
+        "uid": "opspulse-ds"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "csv",
+          "metric": "api_latency",
+          "queryMode": "timeseries",
+          "refId": "A",
+          "resultFormat": "time_series",
+          "service": "$service"
+        },
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "csv",
+          "metric": "error_rate",
+          "queryMode": "timeseries",
+          "refId": "B",
+          "resultFormat": "time_series",
+          "service": "$service"
+        }
+      ],
+      "title": "API Latency & Error Rate (CSV Feed)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "ahmedovac-opspulse-datasource",
+        "uid": "opspulse-ds"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "id": 4,
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "json",
+          "queryMode": "services",
+          "refId": "A",
+          "service": "$service"
+        }
+      ],
+      "title": "Service Health Matrix",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "ahmedovac-opspulse-datasource",
+        "uid": "opspulse-ds"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "id": 5,
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "ahmedovac-opspulse-datasource",
+            "uid": "opspulse-ds"
+          },
+          "format": "csv",
+          "limit": 25,
+          "queryMode": "incidents",
+          "refId": "A",
+          "service": "$service"
+        }
+      ],
+      "title": "Incident History Table (CSV Feed)",
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["opspulse", "ai", "infrastructure"],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": "all",
+          "value": "all"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Service",
+        "multi": false,
+        "name": "service",
+        "options": [
+          { "selected": true, "text": "all", "value": "all" },
+          { "selected": false, "text": "api-gateway", "value": "api-gateway" },
+          { "selected": false, "text": "auth-service", "value": "auth-service" },
+          { "selected": false, "text": "billing-core", "value": "billing-core" },
+          { "selected": false, "text": "telemetry-ingestor", "value": "telemetry-ingestor" },
+          { "selected": false, "text": "inference-worker", "value": "inference-worker" }
+        ],
+        "query": "all,api-gateway,auth-service,billing-core,telemetry-ingestor,inference-worker",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "OpsPulse AI — Infrastructure & Incident Intelligence",
+  "uid": "a538aeff-5a8a-42a5-901c-938d896fdd6f",
+  "version": 2,
+  "weekStart": ""
+}

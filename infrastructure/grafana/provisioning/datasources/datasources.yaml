@@ -1,0 +1,25 @@
+apiVersion: 1
+
+datasources:
+  - name: OpsPulse
+    type: ahmedovac-opspulse-datasource
+    uid: opspulse-ds
+    access: proxy
+    isDefault: true
+    orgId: 1
+    version: 2
+    editable: true
+    jsonData:
+      baseUrl: http://mock-api:4000
+      aiGatewayUrl: http://ai-gateway:4001
+      timeoutSeconds: 15
+      defaultFormat: json
+      path: /api/v1
+    secureJsonData:
+      apiKey: $OPSPULSE_API_KEY
+
+  - name: TestData DB
+    type: testdata
+    uid: trlxrdZVk
+    isDefault: false
+    editable: true
