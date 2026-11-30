@@ -15,7 +15,7 @@ This checklist provides the exact locations, UI evidence, and commands for verif
 | **Additional panel** | **+2** | Two extra standalone panel plugins: `ahmedovac-opspulse-live-panel` (Panel #6) and `ahmedovac-opspulse-causal-panel` (Panels #7 & #8). |
 | **AI (Client-Side JS + Hybrid)** | **+10** | Browser-native 4-stage `Causal-Pulse v1` engine (`clientAiEngine.ts` & `causalEngine.ts`) running live with zero external API keys + hybrid server-side OpenRouter Free LLM synthesis (`services/ai-gateway`). |
 | **WebSocket** | **+5** | Pure Node.js RFC 6455 WebSocket server (`services/mock-api/src/wsServer.js`, `/ws/telemetry`) with live push ticks, `subscribe`, and interactive **Inject Live Chaos Spike** button in Panel #6 + `live_stream` RxJS mode in datasource. |
-| **GitHub** | **+1** | Public GitHub repo: `https://github.com/Ahmedovac/opspulse-ai`. |
+| **GitHub** | **+1** | Public GitHub repo: `https://github.com/atimuray/atmry`. |
 | **Documentation** | **+1** | `README.md`, `docs/AI_METHODOLOGY.md`, `docs/BONUS_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/DEMO.md`, `docs/SCREENSHOT_CHECKLIST.md`, `docs/VALIDATION_REPORT.md`. |
 | **Good code** | **+3** | Strict TypeScript (`tsc --noEmit` 0 errors), ESLint (`0 errors, 0 warnings`), clean modular helpers, zero frontend secrets. |
 | **Test** | **+1** | 5 Mock API HTTP+WS tests, 16 AI Gateway tests, Go backend tests, 23 Jest unit tests across all 4 plugins, Playwright `@grafana/plugin-e2e` suites, and `scripts/verify-runtime.mjs`. |
