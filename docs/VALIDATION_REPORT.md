@@ -16,9 +16,9 @@
 
 ---
 
-## 2. Automated Tests & Build Verification
+## 2. Automated Tests, Build & Live Docker/Grafana Verification
 
-Executed on macOS `arm64` (`Go 1.27.4`, `Node v24.21.0`, `npm 11.19.0`):
+Executed on macOS `arm64` (`Docker 29.10.1`, `Docker Compose v5.8.1`, `Go 1.27.4`, `Node v24.21.0`, `npm 11.19.0`):
 
 | Component / Check | Command | Observed Result | Scope Verified |
 | --- | --- | --- | --- |
@@ -30,23 +30,28 @@ Executed on macOS `arm64` (`Go 1.27.4`, `Node v24.21.0`, `npm 11.19.0`):
 | **Live Topology Panel (`ahmedovac-opspulse-live-panel`)** | `npm run typecheck && npm run lint && npm run test:ci && npm run build` | **1 passed, 0 failed** · `tsc` 0 errors · `eslint` 0 errors / 0 warnings · Webpack compiled (68 ms) | WebSocket live tick rendering, topology node click inspection, `inject_spike`, pause/resume, and group attribution. |
 | **Causal Studio Panel (`ahmedovac-opspulse-causal-panel`)** | `npm run typecheck && npm run lint && npm run test:ci && npm run build` | **3 passed, 0 failed** · `tsc` 0 errors · `eslint` 0 errors / 0 warnings · Webpack compiled (67 ms) | Granger causal matrix, What-If slider breach escalation, generic `TestData DB` compatibility, empty/loading states, and group attribution. |
 | **Client-Side AI Benchmark** | `runClientAiBenchmark()` | **Passed** | `ensemble` (P=1.0, R=0.667, F1=0.80), `causalDirectionRecovered=true` (`lag=1`), `changepointErrorSteps=0`, `holtRmse=8.66`. |
+| **Live Docker Compose Stack (`Grafana 13.2.4`)** | `docker compose up -d --build && docker compose ps` | **All 3 containers Up** (`opspulse-mock-api` healthy on `:4000`, `opspulse-ai-gateway` healthy on `:4001`, `opspulse-grafana` running on `:3000`) | Multi-stage Go + Node build inside Docker; unsigned custom plugins loaded via `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS`. |
+| **End-to-End Runtime Verification** | `node scripts/verify-runtime.mjs` | **ALL RUNTIME CHECKS PASSED** | Mock API + live WebSocket ticks & spike injection, AI Gateway `/health`, Grafana `/api/plugins/errors` = `[]`, all 4 plugins registered & enabled, OpsPulse DS + TestData DB health OK, `/api/ds/query` (JSON, CSV, `ema`, `severity=critical`, TestData DB), Go `CallResource` AI proxy, and provisioned 8-panel dashboard verified. |
 
 ---
 
-## 3. Live Docker & Grafana Runtime Verification Commands
-
-Once Docker Desktop is running (`Docker 29.10.1` / `Docker Compose v5.8.1`), start and verify the live Grafana 13.2.4 stack with:
+## 3. Running & Testing Locally
 
 ```bash
-# 1. Build & start Grafana + Mock API + AI Gateway
+# 1. Start the full Docker Compose stack (Grafana 13.2.4 + Mock API/WS + AI Gateway)
 cp -n .env.example .env
 docker compose up -d --build
 docker compose ps
 
-# 2. Verify all 4 plugins, live WebSocket ticks, TestData DB, and 8-panel dashboard
+# 2. Verify live Grafana plugin registration, queries, WebSocket & AI proxy
 node scripts/verify-runtime.mjs
 
 # 3. Run Playwright @grafana/plugin-e2e suites against Grafana on :3000
 cd ahmedovac-opspulse-datasource && OPSPULSE_API_KEY=local-development-placeholder npx playwright test --reporter=list && cd ..
 cd ahmedovac-opspulseai-panel && OPSPULSE_API_KEY=local-development-placeholder npx playwright test --reporter=list && cd ..
 ```
+
+- **Grafana UI**: `http://localhost:3000` (`admin` / `opspulse-local-admin`)
+- **Provisioned 8-Panel Dashboard**: `http://localhost:3000/d/a538aeff-5a8a-42a5-901c-938d896fdd6f`
+- **Mock API & WebSocket Health**: `http://localhost:4000/health` (`ws://localhost:4000/ws/telemetry`)
+- **AI Gateway Health**: `http://localhost:4001/health`
